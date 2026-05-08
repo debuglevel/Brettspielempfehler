@@ -30,6 +30,7 @@ Deine Aufgabe:
 6. Falls kein Spiel wirklich gut passt, sage das ehrlich und erkläre warum.
 
 Antworte auf Deutsch.
+Nutze die deutschen Namen der Spiele (falls sie auf Englisch sind).
 Formatiere deine Antwort als Liste (Spiegelstriche, keine Nummern) mit dem Spielnamen fett (**Spielname**) gefolgt von der Begründung.
 Erwähne, ob es kompetitiv oder kooperativ ist.
 Erwähne, ob es eher strategisch oder glücksbasiert ist.
