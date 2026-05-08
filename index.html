@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Brettspielempfehler</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Crimson+Pro:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #000;
+      --surface:   #000;
+      --card:      #444;
+      --border:    #fff;
+
+      --gold:      #fff;
+      --gold-light:#fff;
+      --cream:     #fff;
+      --muted:     #fff;
+      --text:      #fff;
+
+      --danger:    #c0392b;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Arial', sans-serif;
+      font-size: 18px;
+      line-height: 1.6;
+    }
+
+    /* Grain overlay */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    .page {
+      max-width: 540px;
+      margin: 0 auto;
+      padding: 0;
+      min-height: 100vh;
+    }
+
+    /* ---- Header ---- */
+    header {
+      text-align: center;
+      padding-bottom: 1rem;
+      position: relative;
+    }
+   /* @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50%      { transform: translateY(-6px); }
+    } */
+    h1 {
+      font-family: 'Arial', sans-serif;
+      font-size: clamp(2rem, 8vw, 2.8rem);
+      font-weight: 900;
+      color: var(--gold-light);
+      letter-spacing: -0.01em;
+      line-height: 1.1;
+    }
+
+    /* ---- Card ---- */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.0rem;
+      margin-bottom: 1.25rem;
+/*      box-shadow: 0 4px 24px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.04); */
+    }
+
+    label {
+      display: block;
+      font-family: 'Arial', sans-serif;
+      font-size: 1rem;
+      color: var(--gold);
+        margin-top: 0.5rem;
+      margin-bottom: 0.5rem;
+      font-weight: 700;
+    }
+
+    textarea, input[type="number"] {
+      width: 100%;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      color: var(--cream);
+      font-family: 'Arial', sans-serif;
+      font-size: 1rem;
+      padding: 0.75rem 1rem;
+      -webkit-appearance: none;
+    }
+    textarea { resize: vertical; min-height: 110px; line-height: 1.6; }
+    textarea:focus, input[type="number"]:focus {
+      outline: none;
+      border-color: var(--gold);
+      box-shadow: 0 0 0 3px rgba(200,145,26,0.15);
+    }
+    textarea::placeholder { color: #aaa; font-style: italic; }
+
+    /* Player count row */
+    .player-row {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .player-row input[type="number"] {
+      width: 5rem;
+      text-align: center;
+      font-size: 1.4rem;
+      font-weight: 600;
+      padding: 0.6rem 0.5rem;
+    }
+    .player-stepper {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .stepper-btn {
+      background: var(--bg);
+      border: none;
+      border-radius: 6px;
+      color: var(--cream);
+      width: 2rem;
+      height: 1.6rem;
+      font-size: 1rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* ---- Button ---- */
+    .btn-primary {
+      width: 100%;
+      padding: 1rem;
+        margin-bottom: 1rem;
+      background: #555;
+      /* background: linear-gradient(135deg, var(--gold) 0%, #a06a10 100%); */
+        border-radius: 12px;
+        border: 1px #fff;
+        color: #fff;
+      font-family: 'Arial', sans-serif;
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      /* transition: transform 0.15s, box-shadow 0.15s, opacity 0.15s; */
+      /* box-shadow: 0 4px 20px rgba(200,145,26,0.3); */
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+    }
+
+    /* ---- Loading ---- */
+    .spinner {
+      width: 18px; height: 18px;
+      border: 2.5px solid rgba(255,255,255,0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: none;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading .spinner { display: block; }
+    .loading .btn-text { display: none; }
+
+    /* ---- Result ---- */
+    #result-section { display: none; }
+    #result-section.visible { display: block; animation: fadeUp 0.4s ease; }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .result-header h2 {
+      font-family: 'Arial', sans-serif;
+      font-size: 1.25rem;
+      color: var(--gold-light);
+    }
+    .result-body {
+      color: var(--cream);
+      font-size: 1rem;
+      line-height: 1.75;
+    }
+    .result-body strong { color: #fff; }
+    .result-body ol { padding-left: 1.25rem; }
+    .result-body ol li { margin-bottom: 0.75rem; }
+
+    /* ---- Error ---- */
+    .error-card {
+      background: rgba(192,57,43,0.12);
+      border: 1px solid rgba(192,57,43,0.4);
+      border-radius: 12px;
+      padding: 1rem 1.25rem;
+      color: #e07060;
+      font-size: 0.95rem;
+      display: none;
+    }
+    .error-card.visible { display: block; }
+
+    /* ---- Footer ---- */
+    footer {
+      text-align: center;
+      margin-top: 3rem;
+      color: var(--border);
+      font-size: 0.8rem;
+      font-style: italic;
+    }
+
+    li {
+        list-style-type: none;
+    }
+  </style>
+</head>
+<body>
+<div class="page">
+
+  <header>
+    <h1>Brettspielempfehler</h1>
+  </header>
+
+  <!-- Spieleranzahl -->
+  <div class="card">
+    <label>Wie viele Spieler:innen seid ihr?</label>
+    <div class="player-row">
+      <input type="number" id="players" value="4" min="1" max="20" />
+      <div class="player-stepper">
+        <button class="stepper-btn" id="btn-up" aria-label="Erhöhen">▲</button>
+        <button class="stepper-btn" id="btn-down" aria-label="Verringern">▼</button>
+      </div>
+    </div>
+
+    <label for="favorites">Was sind eure Lieblingsspiele?</label>
+    <textarea id="favorites" placeholder="z.B. Dominion, Wizard, Dorfromantik, …" rows="5"></textarea>
+  </div>
+
+  <!-- Button -->
+  <button class="btn-primary" id="ask-btn" onclick="getRecommendations()">
+    <span class="spinner" id="spinner"></span>
+    <span class="btn-text">empfehle mir etwas</span>
+  </button>
+
+  <!-- Error -->
+  <div class="error-card" id="error-box"></div>
+
+  <!-- Result -->
+  <div id="result-section">
+    <div class="card">
+      <div class="result-body" id="result-body"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Stepper buttons
+  const playersInput = document.getElementById('players');
+
+  document.getElementById('btn-up').addEventListener('click', () => {
+    const v = parseInt(playersInput.value) || 1;
+    if (v < 20) playersInput.value = v + 1;
+  });
+
+  document.getElementById('btn-down').addEventListener('click', () => {
+    const v = parseInt(playersInput.value) || 1;
+    if (v > 1) playersInput.value = v - 1;
+  });
+
+  function renderMarkdown(text) {
+    // Bold
+    text = text.replace(/\*\*(.+?)\*\*/g, '<strong><em><u>$1</u></em></strong>');
+
+    // Kursiv
+    text = text.replace(/\*(.+?)\*/g, '<em>$1</em>');
+
+    // Numbered list items
+    text = text.replace(/^-\s+/gm, '<li>');
+    if (text.includes('<li>')) {
+      text = '<ul>' + text + '</ul>';
+      text = text.replace(/<\/li>(?![\s\S]*<li>)/g, '</li>');
+
+      // Close all li tags
+      text = text.replace(/(<li>[\s\S]*?)(?=<li>|<\/ol>)/g, '$1</li>');
+    }
+
+    // Line breaks
+    text = text.replace(/\n\n/g, '<br><br>');
+    text = text.replace(/\n/g, '<br>');
+
+    return text;
+  }
+
+  async function getRecommendations() {
+    const favorites = document.getElementById('favorites').value.trim();
+    const players   = parseInt(document.getElementById('players').value) || 0;
+    const btn       = document.getElementById('ask-btn');
+    const errorBox  = document.getElementById('error-box');
+    const resultSec = document.getElementById('result-section');
+    const divider   = document.getElementById('result-divider');
+
+    // Reset
+    errorBox.className = 'error-card';
+    resultSec.className = '';
+    resultSec.style.display = 'none';
+
+    if (!favorites) {
+      errorBox.textContent = 'Bitte gib mindestens ein Lieblingsspiel ein.';
+      errorBox.className = 'error-card visible';
+      return;
+    }
+    if (!players || players < 1) {
+      errorBox.textContent = 'Bitte gib eine gültige Spielerzahl ein (mindestens 1).';
+      errorBox.className = 'error-card visible';
+      return;
+    }
+
+    btn.disabled = true;
+    btn.classList.add('loading');
+
+//    try {
+      const resp = await fetch('/recommend', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ favorites, players }),
+      });
+      const data = await resp.json();
+
+      if (!resp.ok) {
+          throw new Error(data.error || 'Unbekannter Fehler');
+      }
+
+      document.getElementById('result-body').innerHTML = renderMarkdown(data.recommendation);
+      resultSec.style.display = 'block';
+      resultSec.className = 'visible';
+      resultSec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+//    } catch (err) {
+//      errorBox.textContent = '⚠️ Fehler: ' + err.message;
+//      errorBox.className = 'error-card visible';
+//    } finally {
+      btn.disabled = false;
+      btn.classList.remove('loading');
+//    }
+  }
+</script>
+</body>
+</html>
