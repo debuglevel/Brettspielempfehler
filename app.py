@@ -1,4 +1,6 @@
 import os
+import pprint
+
 from flask import Flask, render_template_string, request, jsonify
 from openai import OpenAI
 from dotenv import load_dotenv
@@ -39,6 +41,7 @@ Erwähne, welche Brettspiel-Erfahrung es benötigt (beispielsweise Expertenspiel
 
 Schreibe nicht deine Analyse.
 Schreibe nicht, welche Spiele du NICHT empfiehlst.
+Schreibe nicht, zu welchem anderen Spiel ein Spiel vergleichbar ist; beschreibe das Spiel lieber.
 Schreibe nur eine Positiv-Liste.
 Lasse Emojis und Phrasen weg, die typisch für ein LLM sind.
 """
@@ -73,6 +76,7 @@ def recommend():
     )
 
     try:
+        print("Sending LLM request...")
         response = client.chat.completions.create(
             model=MODEL,
             messages=[
@@ -85,9 +89,27 @@ def recommend():
                     "content": user_message
                 },
             ],
-            temperature=0.7,
-            max_tokens=800,
+            #temperature=0.7,
+            temperature=0.1,
+            max_tokens=8000,
         )
+        pprint.pprint(response)
+
+        if response.choices[0].message.reasoning:
+            print("Reasoning is not empty.")
+        if not response.choices[0].message.reasoning:
+            print("Reasoning is empty.")
+        if response.choices[0].message.content:
+            print("Content is not empty.")
+        if not response.choices[0].message.content:
+            print("Content is empty.")
+        if not response.choices[0].message.content and response.choices[0].message.reasoning:
+            print("Model might have been starved due to token limit.")
+        if response.choices[0].finish_reason:
+            print("Finish reason is 'length'.")
+        else:
+            print(f"Finish reason is {response.choices[0].finish_reason}.")
+
         text_content = response.choices[0].message.content
 
         print(text_content)
