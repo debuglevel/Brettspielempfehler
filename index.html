@@ -306,6 +306,7 @@
     const btn       = document.getElementById('ask-btn');
     const errorBox  = document.getElementById('error-box');
     const resultSec = document.getElementById('result-section');
+    const resultBody = document.getElementById('result-body');
 
     // Reset
     errorBox.className = 'error-card';
@@ -325,31 +326,46 @@
 
     btn.disabled = true;
     btn.classList.add('loading');
+    resultBody.innerHTML = '';
+    resultSec.style.display = 'block';
+    resultSec.className = 'visible';
+    resultSec.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
-//    try {
+    try {
       const resp = await fetch('/recommend', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ favorites, players }),
       });
-      const data = await resp.json();
 
       if (!resp.ok) {
-          throw new Error(data.error || 'Unbekannter Fehler');
+        let msg = 'Unbekannter Fehler';
+        try {
+          const data = await resp.json();
+          msg = data.error || msg;
+        } catch (e) { /* ignore */ }
+        throw new Error(msg);
       }
 
-      document.getElementById('result-body').innerHTML = renderMarkdown(data.recommendation);
-      resultSec.style.display = 'block';
-      resultSec.className = 'visible';
-      resultSec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      const reader = resp.body.getReader();
+      const decoder = new TextDecoder('utf-8');
+      let raw = '';
 
-//    } catch (err) {
-//      errorBox.textContent = '⚠️ Fehler: ' + err.message;
-//      errorBox.className = 'error-card visible';
-//    } finally {
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        raw += decoder.decode(value, { stream: true });
+        resultBody.innerHTML = renderMarkdown(raw);
+      }
+      raw += decoder.decode();
+      resultBody.innerHTML = renderMarkdown(raw);
+    } catch (err) {
+      errorBox.textContent = '⚠️ Fehler: ' + err.message;
+      errorBox.className = 'error-card visible';
+    } finally {
       btn.disabled = false;
       btn.classList.remove('loading');
-//    }
+    }
   }
 </script>
 </body>

@@ -1,7 +1,6 @@
 import os
-import pprint
 
-from flask import Flask, render_template_string, request, jsonify
+from flask import Flask, render_template_string, request, jsonify, Response, stream_with_context
 from openai import OpenAI
 from dotenv import load_dotenv
 from pathlib import Path
@@ -75,48 +74,34 @@ def recommend():
         f"Welche Spiele aus der verfügbaren Liste passen für uns?"
     )
 
-    try:
-        print("Sending LLM request...")
-        response = client.chat.completions.create(
-            model=MODEL,
-            messages=[
-                {
-                    "role": "system",
-                    "content": system
-                },
-                {
-                    "role": "user",
-                    "content": user_message
-                },
-            ],
-            #temperature=0.7,
-            temperature=0.1,
-            max_tokens=8000,
-        )
-        pprint.pprint(response)
+    def generate():
+        try:
+            print("Sending streaming LLM request...")
+            stream = client.chat.completions.create(
+                model=MODEL,
+                messages=[
+                    {"role": "system", "content": system},
+                    {"role": "user", "content": user_message},
+                ],
+                temperature=0.1,
+                max_tokens=8000,
+                stream=True,
+            )
 
-        if response.choices[0].message.reasoning:
-            print("Reasoning is not empty.")
-        if not response.choices[0].message.reasoning:
-            print("Reasoning is empty.")
-        if response.choices[0].message.content:
-            print("Content is not empty.")
-        if not response.choices[0].message.content:
-            print("Content is empty.")
-        if not response.choices[0].message.content and response.choices[0].message.reasoning:
-            print("Model might have been starved due to token limit.")
-        if response.choices[0].finish_reason:
-            print("Finish reason is 'length'.")
-        else:
-            print(f"Finish reason is {response.choices[0].finish_reason}.")
+            for chunk in stream:
+                if not chunk.choices:
+                    continue
+                delta = chunk.choices[0].delta
+                content = getattr(delta, "content", None)
+                if content:
+                    yield content
+        except Exception as e:
+            yield f"\n\n[Fehler: {e}]"
 
-        text_content = response.choices[0].message.content
-
-        print(text_content)
-        return jsonify({"recommendation": text_content})
-
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
+    return Response(
+        stream_with_context(generate()),
+        mimetype="text/plain; charset=utf-8",
+    )
 
 
 if __name__ == "__main__":
