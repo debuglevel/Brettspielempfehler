@@ -353,7 +353,9 @@
 
       while (true) {
         const { value, done } = await reader.read();
-        if (done) break;
+        if (done) {
+          break
+        };
         raw += decoder.decode(value, { stream: true });
         resultBody.innerHTML = renderMarkdown(raw);
       }
