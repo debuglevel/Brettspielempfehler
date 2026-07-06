@@ -1,3 +1,4 @@
+import json
 import os
 
 from flask import Flask, render_template_string, request, jsonify, Response, stream_with_context
@@ -132,22 +133,19 @@ def recommend():
                 content = getattr(delta, "content", None)
                 
                 if content:
-                    # print("content is not None; yielding...")
-                    # print(content, end='', flush=True)
                     print("  is content.")
-                    yield content
+                    yield json.dumps({"type": "answer", "text": content}) + "\n"
 
                 reasoning = getattr(delta, "reasoning", None)
                 if reasoning:
                     print("  is reasoning.")
-                    # print(reasoning, end='', flush=True)
-                    yield reasoning
+                    yield json.dumps({"type": "reasoning", "text": reasoning}) + "\n"
 
             print("Iterated over chunks in stream.")
 
         except Exception as e:
             print(f"Exception occured: {e}")
-            yield f"\n\n[Fehler: {e}]"
+            yield json.dumps({"type": "error", "text": str(e)}) + "\n"
 
     return Response(
         stream_with_context(generate()),

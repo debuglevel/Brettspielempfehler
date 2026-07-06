@@ -188,6 +188,29 @@
       font-size: 1.25rem;
       color: var(--gold-light);
     }
+    .reasoning-panel {
+      display: none;
+      border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 12px;
+      padding: 0.75rem 0.9rem;
+      margin-bottom: 1rem;
+      background: rgba(255,255,255,0.03);
+    }
+    .reasoning-panel.visible { display: block; }
+    .reasoning-panel summary {
+      cursor: pointer;
+      font-weight: 700;
+      color: var(--gold);
+      list-style: none;
+    }
+    .reasoning-panel summary::-webkit-details-marker { display: none; }
+    .reasoning-body {
+      margin-top: 0.75rem;
+      color: #d6d6d6;
+      font-size: 0.95rem;
+      line-height: 1.6;
+      white-space: pre-wrap;
+    }
     .result-body {
       color: var(--cream);
       font-size: 1rem;
@@ -257,6 +280,10 @@
   <!-- Result -->
   <div id="result-section">
     <div class="card">
+      <details id="reasoning-panel" class="reasoning-panel">
+        <summary id="reasoning-summary">Reasoning anzeigen</summary>
+        <div class="reasoning-body" id="reasoning-body"></div>
+      </details>
       <div class="result-body" id="result-body"></div>
     </div>
   </div>
@@ -300,6 +327,10 @@
     return text;
   }
 
+  function renderPlainText(text) {
+    return text.replace(/\n/g, '<br>');
+  }
+
   async function getRecommendations() {
     const favorites = document.getElementById('favorites').value.trim();
     const players   = parseInt(document.getElementById('players').value) || 0;
@@ -307,11 +338,16 @@
     const errorBox  = document.getElementById('error-box');
     const resultSec = document.getElementById('result-section');
     const resultBody = document.getElementById('result-body');
+    const reasoningPanel = document.getElementById('reasoning-panel');
+    const reasoningBody = document.getElementById('reasoning-body');
 
     // Reset
     errorBox.className = 'error-card';
     resultSec.className = '';
     resultSec.style.display = 'none';
+    reasoningPanel.className = 'reasoning-panel';
+    reasoningBody.innerHTML = '';
+    resultBody.innerHTML = '';
 
     if (!favorites) {
       errorBox.textContent = 'Bitte gib mindestens ein Lieblingsspiel ein.';
@@ -349,18 +385,59 @@
 
       const reader = resp.body.getReader();
       const decoder = new TextDecoder('utf-8');
-      let raw = '';
+      let buffer = '';
+      let answerText = '';
+      let reasoningText = '';
 
       while (true) {
         const { value, done } = await reader.read();
-        if (done) {
-          break
-        };
-        raw += decoder.decode(value, { stream: true });
-        resultBody.innerHTML = renderMarkdown(raw);
+        if (done) break;
+
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\n');
+        buffer = lines.pop();
+
+        for (const line of lines) {
+          if (!line.trim()) continue;
+
+          try {
+            const event = JSON.parse(line);
+            if (event.type === 'reasoning') {
+              reasoningText += event.text || '';
+              reasoningPanel.className = 'reasoning-panel visible';
+              reasoningBody.innerHTML = renderPlainText(reasoningText);
+            } else if (event.type === 'answer') {
+              answerText += event.text || '';
+              resultBody.innerHTML = renderMarkdown(answerText);
+            } else if (event.type === 'error') {
+              throw new Error(event.text || 'Unbekannter Fehler');
+            }
+          } catch (e) {
+            answerText += line;
+            resultBody.innerHTML = renderMarkdown(answerText);
+          }
+        }
       }
-      raw += decoder.decode();
-      resultBody.innerHTML = renderMarkdown(raw);
+
+      buffer += decoder.decode();
+      if (buffer.trim()) {
+        try {
+          const event = JSON.parse(buffer);
+          if (event.type === 'reasoning') {
+            reasoningText += event.text || '';
+            reasoningPanel.className = 'reasoning-panel visible';
+            reasoningBody.innerHTML = renderPlainText(reasoningText);
+          } else if (event.type === 'answer') {
+            answerText += event.text || '';
+            resultBody.innerHTML = renderMarkdown(answerText);
+          } else if (event.type === 'error') {
+            throw new Error(event.text || 'Unbekannter Fehler');
+          }
+        } catch (e) {
+          answerText += buffer;
+          resultBody.innerHTML = renderMarkdown(answerText);
+        }
+      }
     } catch (err) {
       errorBox.textContent = '⚠️ Fehler: ' + err.message;
       errorBox.className = 'error-card visible';
